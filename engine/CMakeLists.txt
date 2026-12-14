@@ -10,6 +10,8 @@ add_library(engine STATIC
   bin_read.c
   bin_read.h
   bira-airborne-read.c
+  calib_lampel.c
+  calib_lampel.h
   ccd-read.c
   comdefs.h
   constants.h

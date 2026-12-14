@@ -147,6 +147,7 @@ add_subdirectory(cmdline)
 
 if((TARGET Qt::Widgets) AND (unofficial-qwt_FOUND OR QWT_FOUND))
   add_subdirectory(qdoas)
+  add_subdirectory(autocalib)
   add_subdirectory(convolution)
   add_subdirectory(common)
   add_subdirectory(ring)

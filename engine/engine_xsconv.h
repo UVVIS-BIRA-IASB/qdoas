@@ -17,13 +17,13 @@ typedef struct _engineXsconvContext
   int    convolutionType;                                                       // type of convolution
   int    conversionMode;                                                        // conversion mode
   double shift;                                                                 // shift to apply to the original high resolution cross section
-  char   crossFile[DOAS_MAX_PATH_LEN+1];                                              // high resolution cross section file
-  char   path[DOAS_MAX_PATH_LEN+1];                                                   // output path
-  char   calibrationFile[DOAS_MAX_PATH_LEN+1];                                        // calibration file
+  char   crossFile[DOAS_MAX_PATH_LEN+1];                                        // high resolution cross section file
+  char   path[DOAS_MAX_PATH_LEN+1];                                             // output path
+  char   calibrationFile[DOAS_MAX_PATH_LEN+1];                                  // calibration file
   int    noComment;                                                             // flag, 1 to save the convoluted cross section without comment
 
                                                                                 // I0 CORRECTION
-  char  kuruczFile[DOAS_MAX_PATH_LEN+1];                                             // Kurucz file used when I0 correction is applied
+  char  kuruczFile[DOAS_MAX_PATH_LEN+1];                                        // Kurucz file used when I0 correction is applied
   double conc;                                                                  // concentration to use when applying I0 correction
 
                                                                                 // SLIT FUNCTION
@@ -38,14 +38,16 @@ typedef struct _engineXsconvContext
 
   MATRIX_OBJECT xsNew;                                                          // New cross section
 
-                                                                                // CALIBRATION
-  char   calibReference[DOAS_MAX_PATH_LEN+1];                                   // reference file
+                                                                                // AUTO CALIBRATION (output in path and solar in kurucz file)
+  double fwhm;                                                                  // initial slit resolution
+  char   specFile[DOAS_MAX_PATH_LEN+1];                                         // spectrum to calibrate
+  
 
                                                                                 // UNDERSAMPLING
   int    analysisMethod;                                                        // analysis method
-  char  path2[DOAS_MAX_PATH_LEN+1];                                                  // output path for the second phase
+  char  path2[DOAS_MAX_PATH_LEN+1];                                             // output path for the second phase
   double fraction;                                                              // tunes the phase
-
+  
                                                                                 // RING
   double    temperature;                                                        // temperature
   int    normalizeFlag;                                                         // normalization of the raman spectru

@@ -5,6 +5,8 @@ add_library(mediate STATIC
   mediate.h
   mediate_analysis_window.c
   mediate_analysis_window.h
+  mediate_calib.c
+  mediate_calib.h
   mediate_common.c
   mediate_common.h
   mediate_convolution.c

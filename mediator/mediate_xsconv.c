@@ -22,6 +22,7 @@ algorithm.  Copyright (C) 2007  S[&]T and BIRA
 #include "spline.h"
 #include "raman.h"
 #include "usamp.h"
+#include "calib_lampel.h"
 
 // ================
 // STATIC VARIABLES
@@ -761,6 +762,170 @@ RC mediateRequestConvolution(void *engineContext,mediate_convolution_t *pMediate
   return rc;
 
  }
+ 
+// ==========
+// CALIB TOOL
+// ==========
+
+// -----------------------------------------------------------------------------
+// FUNCTION      mediateRequestCalib
+// -----------------------------------------------------------------------------
+// PURPOSE       Transfer the Calib options from the GUI to the engine
+//
+// RETURN        ERROR_ID_NO if no error found
+// -----------------------------------------------------------------------------
+
+RC mediateRequestCalib(void *engineContext,mediate_calib_t *pMediateCalib,void *responseHandle)
+ {
+  // Declarations
+
+  ENGINE_XSCONV_CONTEXT *pEngineContext = (ENGINE_XSCONV_CONTEXT*)engineContext;// pointer to the engine context
+  SLIT *pSlitConv;                                                              // pointer to the convolution part of the engine context
+  RC rc;
+
+  // Initializations
+
+  rc=ERROR_ID_NO;
+
+  // General information       
+  
+  pEngineContext->fwhm=pMediateCalib->fwhm;
+  
+  strcpy(pEngineContext->path,pMediateCalib->outputFile);                       // output file
+  strcpy(pEngineContext->specFile,pMediateCalib->spectrumFile);                 // spectrum to calibrate
+  strcpy(pEngineContext->kuruczFile,pMediateCalib->solarRefFile);               // high resolution spectrum
+
+  if (rc)
+   ERROR_DisplayMessage(responseHandle);
+
+  // Return
+
+  return rc;
+ }
+
+// // -----------------------------------------------------------------------------
+// // FUNCTION      mediateCalibSaveAscii
+// // -----------------------------------------------------------------------------
+// // PURPOSE       Save the calib cross section in an ASCII file
+// //
+// // INPUT         pEngineContext : pointer to the current engine context
+// // -----------------------------------------------------------------------------
+// 
+// int mediateCalibSaveAscii(void *engineContext,double *raman,double *solar)
+//  {
+//   // Declarations
+// 
+//   ENGINE_XSCONV_CONTEXT *pEngineContext=(ENGINE_XSCONV_CONTEXT*)engineContext; 
+//   FILE *fp;  
+//   int   slitType;                                                 // type of the slit function
+//   int   i,islit;
+//   int   ncalib;
+//   
+//   ncalib=pEngineContext->xsNew.nl;
+//   
+//   if ((fp=fopen(pEngineContext->path,"w+t"))!=NULL)
+//    {
+//     if (!pEngineContext->noComment)
+//      {
+//       // Header
+// 
+//       fprintf(fp,";\n");
+//       fprintf(fp,"; CALIB CROSS SECTION\n");
+//       fprintf(fp,"; High resolution Kurucz file : %s\n",pEngineContext->kuruczFile);
+//      }
+// 
+//     if (pEngineContext->saveRaman)
+//      for (i=0;i<ncalib;i++)
+//       fprintf(fp,"%.14le %.14le %.14le %.14le\n",pEngineContext->xsNew.matrix[0][i],pEngineContext->xsNew.matrix[1][i],raman[i],solar[i]);
+//     else if (pEngineContext->n_groundpixel_output==1)
+//      for (i=0;i<ncalib;i++)
+//       fprintf(fp,"%.14le %.14le\n",pEngineContext->xsNew.matrix[0][i],pEngineContext->xsNew.matrix[1][i]);
+//     else if (pEngineContext->n_groundpixel_slit==1)
+//      
+//      for (i=0;i<ncalib;i++)
+//       {
+//        fprintf(fp,"%.14le ",pEngineContext->xsNew.matrix[0][i]);
+//        for (islit=1;islit<=pEngineContext->n_groundpixel_output;islit++)
+//         fprintf(fp,"%.14le ",pEngineContext->xsNew.matrix[1][i]);
+//        fprintf(fp,"\n");
+//       }
+//       
+//     else
+//       
+//      for (i=0;i<ncalib;i++)
+//       {
+//        fprintf(fp,"%.14le ",pEngineContext->xsNew.matrix[0][i]);
+//        for (islit=1;islit<=pEngineContext->n_groundpixel_output;islit++)
+//         fprintf(fp,"%.14le ",pEngineContext->xsNew.matrix[islit][i]);
+//        fprintf(fp,"\n");
+//       }
+//    }  
+//           
+//   if (fp!=NULL)
+//    fclose(fp);        
+//   
+//   return 0;
+//  }
+
+// -------------------------------------------------------------
+// mediateCalibCalculate : Main function to calibrate a spectrum
+// -------------------------------------------------------------
+
+RC mediateCalibCalculate(void *engineContext,void *responseHandle)
+ {
+  // Declarations
+
+  MATRIX_OBJECT solar,spectrum,calibrated;
+  ENGINE_XSCONV_CONTEXT *pEngineContext=(ENGINE_XSCONV_CONTEXT*)engineContext;
+  double fwhm0,fwhm,poly[4];
+  calib_lampel_options opt;
+  calib_lampel_default_options(&opt);  
+  RC rc;                                                                   // return code
+  
+  // Initializations
+  
+  memset(&solar,0,sizeof(MATRIX_OBJECT));
+  memset(&spectrum,0,sizeof(MATRIX_OBJECT));
+  memset(&calibrated,0,sizeof(MATRIX_OBJECT));
+  
+  fwhm=fwhm0=pEngineContext->fwhm;
+  
+  rc=ERROR_ID_NO;
+  
+  if (!(rc=MATRIX_Load(pEngineContext->kuruczFile,&solar,0,0,0.,0.,0,0,"mediateCalibCalculate")) &&
+      !(rc=MATRIX_Load(pEngineContext->specFile,&spectrum,0,0,0.,0.,0,0,"mediateCalibCalculate")) && 
+      !(rc=MATRIX_Allocate(&calibrated,spectrum.nl,2,0,0,0,"mediateCalibCalculate")))
+   { 
+    VECTOR_Init(calibrated.matrix[0],(double)0.,calibrated.nl);
+    VECTOR_Copy(calibrated.matrix[1],spectrum.matrix[spectrum.nc-1],spectrum.nl);
+    
+    printf("fwhm0 : %g\n",fwhm0);
+
+    rc=calib_lampel_spectrum(calibrated.matrix[1],calibrated.nl,fwhm0,solar.matrix[0],solar.matrix[1],solar.nl, &opt, calibrated.matrix[0],&fwhm, poly);
+    
+    if (rc!=0)
+     printf("calibration failed: %s\n", calib_lampel_strerror(rc));
+    else
+     {
+      printf("poly  %.12e %.12e %.12e %.12e\n", poly[0], poly[1], poly[2], poly[3]);
+      printf("fwhm  %.6f\n", fwhm);
+      printf("range %.4f %.4f\n", calibrated.matrix[0][0], calibrated.matrix[0][calibrated.nl- 1]);
+     }
+      
+   } 
+
+  MATRIX_Free(&solar,"mediateCalibCalculate");
+  MATRIX_Free(&spectrum,"mediateCalibCalculate");
+  MATRIX_Free(&calibrated,"mediateCalibCalculate");
+
+  
+  // Return
+  
+  if (rc)
+   ERROR_DisplayMessage(responseHandle);
+
+  return rc;
+ } 
 
 // =========
 // RING TOOL

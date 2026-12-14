@@ -21,6 +21,8 @@ algorithm.  Copyright (C) 2007  S[&]T and BIRA
 #define PREF_KEY "Qdoas"
 #elif defined(APP_CONV)
 #define PREF_KEY "Conv"
+#elif defined(APP_AUTOCALIB)
+#define PREF_KEY "Autocalib"
 #elif defined(APP_RING)
 #define PREF_KEY "Ring"
 #elif defined(APP_USAMP)
