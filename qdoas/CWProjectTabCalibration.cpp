@@ -188,26 +188,47 @@ CWProjectTabCalibration::CWProjectTabCalibration(const mediate_project_calibrati
   windowLayout->addWidget(m_subWindowsCustomButton,2,0,1,2,Qt::AlignHCenter);
 
   groupLayout->addWidget(windowGroup);
+  
+  // Autocalib (lampel)
+
+  QGroupBox   *autocalibGroup = new QGroupBox("Pre-calibration", this);
+  QGridLayout *autocalibLayout = new QGridLayout(autocalibGroup);
+  
+  autocalibLayout->setAlignment(Qt::AlignLeft);
+
+  m_autocalibCheck = new QCheckBox("Pre-calibrate", autocalibGroup);
+  autocalibLayout->addWidget(m_autocalibCheck, 0, 0,1,3,Qt::AlignLeft);
+  m_autocalibFwhm0Label = new QLabel("Fwhm0", autocalibGroup);
+  m_autocalibFwhm0Label->setFixedWidth(50);
+  autocalibLayout->addWidget(m_autocalibFwhm0Label, 1, 0, Qt::AlignLeft);
+  m_autocalibFwhm0Edit = new QLineEdit(autocalibGroup);
+  m_autocalibFwhm0Edit->setFixedWidth(50);
+  autocalibLayout->addWidget(m_autocalibFwhm0Edit, 1, 1, Qt::AlignLeft);
+  //autocalibLayout->setRowStretch(2, 1);
+  //autocalibLayout->setColumnStretch(3, 1);
+
+  groupLayout->addWidget(autocalibGroup);  
 
   // Preshift
 
-  QGroupBox   *preshiftGroup = new QGroupBox("Preshift (nm)", this);
-  QGridLayout *preshiftLayout = new QGridLayout(preshiftGroup);
+  // to remove later QGroupBox   *preshiftGroup = new QGroupBox("Preshift (nm)", this);
+  // to remove later QGridLayout *preshiftLayout = new QGridLayout(preshiftGroup);
 
-  m_preshiftCheck = new QCheckBox("Calculate preshift", preshiftGroup);
-  preshiftLayout->addWidget(m_preshiftCheck, 0, 0,1,0);
-  m_preshiftMinLabel = new QLabel("Min preshift", preshiftGroup);
-  preshiftLayout->addWidget(m_preshiftMinLabel, 1, 0, Qt::AlignRight);
-  m_preshiftMinEdit = new QLineEdit(preshiftGroup);
-  m_preshiftMinEdit->setFixedWidth(60);
-  preshiftLayout->addWidget(m_preshiftMinEdit, 1, 1, Qt::AlignRight);
-  m_preshiftMaxLabel = new QLabel("Max preshift", preshiftGroup);
-  preshiftLayout->addWidget(m_preshiftMaxLabel, 2, 0, Qt::AlignRight);
-  m_preshiftMaxEdit = new QLineEdit(preshiftGroup);
-  m_preshiftMaxEdit->setFixedWidth(60);
-  preshiftLayout->addWidget(m_preshiftMaxEdit, 2, 1, Qt::AlignRight);
+  // to remove later m_preshiftCheck = new QCheckBox("Calculate preshift", preshiftGroup);
+  // to remove later preshiftLayout->addWidget(m_preshiftCheck, 0, 0,1,0);
+  // to remove later m_preshiftMinLabel = new QLabel("Min preshift", preshiftGroup);
+  // to remove later preshiftLayout->addWidget(m_preshiftMinLabel, 1, 0, Qt::AlignRight);
+  // to remove later m_preshiftMinEdit = new QLineEdit(preshiftGroup);
+  // to remove later m_preshiftMinEdit->setFixedWidth(60);
+  // to remove later preshiftLayout->addWidget(m_preshiftMinEdit, 1, 1, Qt::AlignRight);
+  // to remove later m_preshiftMaxLabel = new QLabel("Max preshift", preshiftGroup);
+  // to remove later preshiftLayout->addWidget(m_preshiftMaxLabel, 2, 0, Qt::AlignRight);
+  // to remove later m_preshiftMaxEdit = new QLineEdit(preshiftGroup);
+  // to remove later m_preshiftMaxEdit->setFixedWidth(60);
+  // to remove later preshiftLayout->addWidget(m_preshiftMaxEdit, 2, 1, Qt::AlignRight);
 
-  groupLayout->addWidget(preshiftGroup);
+  // to remove later groupLayout->addWidget(preshiftGroup);
+  
   mainLayout->addLayout(groupLayout);
 
   // fit paramters tables
@@ -281,15 +302,21 @@ CWProjectTabCalibration::CWProjectTabCalibration(const mediate_project_calibrati
 
   memcpy(m_customLambdaMin,properties->customLambdaMin,sizeof(double)*MAX_CALIB_WINDOWS);
   memcpy(m_customLambdaMax,properties->customLambdaMax,sizeof(double)*MAX_CALIB_WINDOWS);
+  
+  m_autocalibCheck->setChecked(properties->autocalibFlag!= 0);
 
-  m_preshiftCheck->setChecked(properties->preshiftFlag!= 0);
+  m_autocalibFwhm0Edit->setValidator(new CDoubleFixedFmtValidator(0.05, 2., 2, m_autocalibFwhm0Edit));
+  m_autocalibFwhm0Edit->validator()->fixup(tmpStr.setNum(properties->autocalibFwhm0));
+  m_autocalibFwhm0Edit->setText(tmpStr);
 
-  m_preshiftMinEdit->setValidator(new CDoubleFixedFmtValidator(-20., 20., 2, m_preshiftMinEdit));
-  m_preshiftMinEdit->validator()->fixup(tmpStr.setNum(properties->preshiftMin));
-  m_preshiftMinEdit->setText(tmpStr);
-  m_preshiftMaxEdit->setValidator(new CDoubleFixedFmtValidator(-20., 20., 2, m_preshiftMaxEdit));
-  m_preshiftMaxEdit->validator()->fixup(tmpStr.setNum(properties->preshiftMax));
-  m_preshiftMaxEdit->setText(tmpStr);
+  // m_preshiftCheck->setChecked(properties->preshiftFlag!= 0);
+  // 
+  // m_preshiftMinEdit->setValidator(new CDoubleFixedFmtValidator(-20., 20., 2, m_preshiftMinEdit));
+  // m_preshiftMinEdit->validator()->fixup(tmpStr.setNum(properties->preshiftMin));
+  // m_preshiftMinEdit->setText(tmpStr);
+  // m_preshiftMaxEdit->setValidator(new CDoubleFixedFmtValidator(-20., 20., 2, m_preshiftMaxEdit));
+  // m_preshiftMaxEdit->validator()->fixup(tmpStr.setNum(properties->preshiftMax));
+  // m_preshiftMaxEdit->setText(tmpStr);
 
   m_moleculesTab->populate(&(properties->crossSectionList));
   m_linearTab->populate(&(properties->linear));
@@ -342,10 +369,13 @@ void CWProjectTabCalibration::apply(mediate_project_calibration_t *properties) c
   properties->divisionMode = m_subwindowsCombo->itemData(m_subwindowsCombo->currentIndex()).toInt();
   properties->subWindows = m_subWindowsSpinBox->value();
   properties->windowSize = m_subWindowsSizeEdit->text().toDouble();
+  
+  properties->autocalibFlag = (m_autocalibCheck->checkState() == Qt::Checked) ? 1 : 0;
+  properties->autocalibFwhm0 = m_autocalibFwhm0Edit->text().toDouble();
 
-  properties->preshiftFlag = (m_preshiftCheck->checkState() == Qt::Checked) ? 1 : 0;
-  properties->preshiftMin = m_preshiftMinEdit->text().toDouble();
-  properties->preshiftMax = m_preshiftMaxEdit->text().toDouble();
+  // properties->preshiftFlag = (m_preshiftCheck->checkState() == Qt::Checked) ? 1 : 0;
+  // properties->preshiftMin = m_preshiftMinEdit->text().toDouble();
+  // properties->preshiftMax = m_preshiftMaxEdit->text().toDouble();
 
   CheckCustomWindows((double *)m_customLambdaMin,(double *)m_customLambdaMax,properties->subWindows);  // Check custom windows
 

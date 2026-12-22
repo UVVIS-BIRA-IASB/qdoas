@@ -228,6 +228,7 @@ CWMain::CWMain(QWidget *parent) :
   QMenu *toolsMenu = new QMenu("Tools", this);
   toolsMenu->addAction("Convolution", this, SLOT(slotConvolutionTool()));
   toolsMenu->addAction("Ring", this, SLOT(slotRingTool()));
+  toolsMenu->addAction("Autocalib", this, SLOT(slotAutocalibTool()));
   toolsMenu->addAction("Undersampling", this, SLOT(slotUndersamplingTool()));
 
   m_menuBar->addMenu(toolsMenu);
@@ -667,6 +668,19 @@ void CWMain::slotRingTool()
     msg += name;
     msg += " )";
     QMessageBox::information(this, "Convolution", msg);
+  }
+}
+
+void CWMain::slotAutocalibTool()
+{
+  QString name = "autocalib";
+
+  qputenv("PATH", QCoreApplication::applicationDirPath().toUtf8());
+  if (!QProcess::startDetached(name, {})) {
+    QString msg = "Failed to start autocalib tool.\n(";
+    msg += name;
+    msg += " )";
+    QMessageBox::information(this, "autocalib", msg);
   }
 }
 

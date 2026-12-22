@@ -748,10 +748,13 @@ void setMediateProjectCalibration(PRJCT_KURUCZ *pEngineCalibration,CALIB_FENO *p
      }
 
    pEngineCalibration->invPolyDegree=2*pMediateCalibration->lorentzOrder;       // degree of the lorentzian
+   
+   pEngineCalibration->autocalibFlag=pMediateCalibration->autocalibFlag;          // calculate the preshift
+   pEngineCalibration->autocalibFwhm0=pMediateCalibration->autocalibFwhm0;            // minimum value for the preshift   
 
-   pEngineCalibration->preshiftFlag=pMediateCalibration->preshiftFlag;          // calculate the preshift
-   pEngineCalibration->preshiftMin=pMediateCalibration->preshiftMin;            // minimum value for the preshift
-   pEngineCalibration->preshiftMax=pMediateCalibration->preshiftMax;            // maximum value for the preshift
+   // pEngineCalibration->preshiftFlag=pMediateCalibration->preshiftFlag;          // calculate the preshift
+   // pEngineCalibration->preshiftMin=pMediateCalibration->preshiftMin;            // minimum value for the preshift
+   // pEngineCalibration->preshiftMax=pMediateCalibration->preshiftMax;            // maximum value for the preshift
 
    switch(pMediateCalibration->lineShape)
     {

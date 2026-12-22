@@ -610,14 +610,16 @@ void CProjectCalibrationSubHandler::start(const xmlstring &element, const map<xm
      m_calibration->divisionMode = PRJCT_CALIB_WINDOWS_CUSTOM;
     else
      m_calibration->divisionMode = PRJCT_CALIB_WINDOWS_CONTIGUOUS;
-
-
   }
-  else if (element == "preshift") {
-    m_calibration->preshiftFlag = (value(atts, "calculate") == "true") ? 1 : 0;
-    m_calibration->preshiftMin = parse_value<double>(atts, "min");
-    m_calibration->preshiftMax = parse_value<double>(atts, "max");
-  }
+  else if (element == "autocalib") {
+    m_calibration->autocalibFlag = (value(atts, "autocalib") == "true") ? 1 : 0;
+    m_calibration->autocalibFwhm0 = parse_value<double>(atts, "fwhm0");
+  }  
+  // else if (element == "preshift") {
+  //   m_calibration->preshiftFlag = (value(atts, "calculate") == "true") ? 1 : 0;
+  //   m_calibration->preshiftMin = parse_value<double>(atts, "min");
+  //   m_calibration->preshiftMax = parse_value<double>(atts, "max");
+  // }
   else if (element == "cross_section") {
     return m_master->install_subhandler(new CAnalysisWindowCrossSectionSubHandler(m_master, &(m_calibration->crossSectionList)), atts);
   }

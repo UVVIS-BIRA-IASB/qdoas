@@ -74,6 +74,10 @@ Q_OBJECT
   CWShiftAndStretchDoasTable *m_shiftAndStretchTab;
   CWGapDoasTable *m_gapTab;
   CWOutputDoasTable *m_outputTab;
+  
+  QCheckBox *m_autocalibCheck;
+  QLabel    *m_autocalibFwhm0Label;
+  QLineEdit *m_autocalibFwhm0Edit;
 
   QCheckBox *m_preshiftCheck;
   QLabel *m_preshiftMinLabel,*m_preshiftMaxLabel,*m_subWindowsSizeLabel;

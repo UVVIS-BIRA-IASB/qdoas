@@ -57,6 +57,7 @@ Q_OBJECT
   void slotStateMonitorChanged(bool valid);
   void slotConvolutionTool();
   void slotRingTool();
+  void slotAutocalibTool();
   void slotUndersamplingTool();
   void slotQdoasHelp();
   void slotAboutQdoas();

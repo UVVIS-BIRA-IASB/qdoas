@@ -86,6 +86,8 @@ struct _prjctKurucz {
   int              divisionMode;
   int              invPolyDegree;
   int              analysisMethod;
+  int              autocalibFlag;
+  double           autocalibFwhm0;
   int              preshiftFlag;
   double           preshiftMin;
   double           preshiftMax;

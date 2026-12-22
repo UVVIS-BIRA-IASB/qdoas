@@ -425,7 +425,7 @@ void calib_lampel_default_options(calib_lampel_options *opt)
   opt->max_2nd_choices = 10;
   opt->weight_eps = 0.01;
   opt->weight_exp = 1.0;
-  opt->verbose = 0;
+  opt->verbose = 1;
 }
 
 const char *calib_lampel_strerror(int rc)
@@ -585,7 +585,8 @@ int calib_lampel_calibrate(const double *sun, int n, double sigmadef,
                            double polycal[4], double *psigma)
 {
   calib_lampel_options opt;
-  if (opt_in) opt = *opt_in; else calib_lampel_default_options(&opt);
+  //if (opt_in) opt = *opt_in; else c
+  calib_lampel_default_options(&opt);
   opt.kurucz_center_index=(int)nk/2;
   for (int k = 0; k < 4; k++) polycal[k] = 0.0;
   *psigma = sigmadef;
@@ -626,16 +627,16 @@ int calib_lampel_calibrate(const double *sun, int n, double sigmadef,
 
   /* extrema properties */
   if ((rc = extrprop_ext(sun2, sund2, n, &ES))) goto done;
-  if (kcz_maxc - kcz_minc < 2) { rc = CALIB_ERR_INPUT; goto done; }
+  if (kcz_maxc - kcz_minc < 2) { rc = CALIB_ERR_INPUT; goto done; } 
   if ((rc = extrprop_ext(kcs + kcz_minc, kcsd + kcz_minc, kcz_maxc - kcz_minc + 1, &EK))) goto done;
-  if (ES.ntr == 0 || EK.ntr == 0) { rc = CALIB_ERR_NO_EXTREMA; goto done; }
+  if (ES.ntr == 0 || EK.ntr == 0) { rc = CALIB_ERR_NO_EXTREMA; goto done; } 
   for (int i = 0; i < EK.ntr; i++) EK.pos[i] += kcz_minc;   /* + kcz_minc - 1 (1-based) */
 
   const int ns = ES.ntr, nkx = EK.ntr;
   if (opt.verbose)
     fprintf(stderr, "calibrate: %.2f-%.2f nm, sigma %.4f, %d sun / %d kurucz extrema\n",
             lowwl, highwl, sigmadef, ns, nkx);
-
+    
   /* correlation of all extrema pairs */
   M.ns = ns; M.nkx = nkx;
   M.ttt = malloc((size_t)ns * nkx * sizeof(double));
@@ -720,6 +721,7 @@ int calib_lampel_calibrate(const double *sun, int n, double sigmadef,
 #undef WEIGHTS
 #undef FIT
 done:
+  printf("Final rc %d\n",rc);
   free(kcs); free(kcsd); free(sun2); free(sund2); free(g);
   extr_free(&ES); extr_free(&EK);
   free(M.ttt); free(M.Y); free(M.I);

@@ -56,6 +56,7 @@
 #include "winthrd.h"
 #include "output.h"
 #include "nelmin.h"
+#include "calib_lampel.h"
 
 // ================
 // GLOBAL VARIABLES
@@ -1395,34 +1396,58 @@ RC KURUCZ_Reference(double *instrFunction,INDEX refFlag,int saveFlag,int gomeFla
                 break;
           }
         } else { // We have not yet calibrated this reference spectrum:
+          
+          if (pKuruczOptions->autocalibFlag && !(rc=MATRIX_Allocate(&calibratedMatrix,n_wavel,2,0,0,0,__func__))) 
+           {
+            double poly[4],fwhm;
+            calib_lampel_options opt;
+            calib_lampel_default_options(&opt);              
+            
+            printf("Autocalib\n");
+            VECTOR_Copy(calibratedMatrix.matrix[0],pTabFeno->LambdaRef,n_wavel);
+            VECTOR_Copy(calibratedMatrix.matrix[1],reference,n_wavel);
+            
+            if ((rc=calib_lampel_spectrum(calibratedMatrix.matrix[1],calibratedMatrix.nl,pKuruczOptions->autocalibFwhm0,pKurucz->hrSolar.matrix[0],pKurucz->hrSolar.matrix[1],pKurucz->hrSolar.nl, &opt, calibratedMatrix.matrix[0],&fwhm, poly))!=0)
+             rc=ERROR_SetLast("KURUCZ_Reference",ERROR_TYPE_FATAL,ERROR_ID_CALIB_LAMPEL,"Autocalib",calib_lampel_strerror(rc));
+            else
+             {
+              printf("poly : %g %g %g %g\n",poly[0],poly[1],poly[2],poly[3]); 
+              printf("fwhm : %g -> %g\n",pKuruczOptions->autocalibFwhm0,fwhm);
+              printf("wve : %.5f - %.5f -> %.5f - %.5f\n",pTabFeno->LambdaRef[0],pTabFeno->LambdaRef[n_wavel-1],calibratedMatrix.matrix[0][0],calibratedMatrix.matrix[0][calibratedMatrix.nl-1]);
+              
+              memcpy(pTabFeno->LambdaRef,calibratedMatrix.matrix[0],sizeof(double)*n_wavel);
+             }
+             
+           }  
+            
 
           // Calculate preshift
-          if (pKuruczOptions->preshiftFlag && !(rc=MATRIX_Allocate(&calibratedMatrix,n_wavel,2,0,0,0,__func__))) {
-            // Get solar spectrum
-
-            VECTOR_Copy(calibratedMatrix.matrix[0],pTabFeno->LambdaRef,n_wavel);
-
-            // For tests  --- MATRIX_Load("D:/My_GroundBased_Activities/GB_Stations/Bruxelles/miniDOAS_Uccle/BX_SPE_20131108_285.REF",&calibratedMatrix,pTabFeno->NDET,2,0.,0.,0,0,__func__);   // FOR TESTS
-
-            if (pKuruczOptions->fwhmFit)
-              rc=KuruczConvolveSolarSpectrum(&calibratedMatrix,pTabFeno->LambdaRef,n_wavel,indexFenoColumn);
-            else
-              SPLINE_Vector(pKurucz->hrSolar.matrix[0],pKurucz->hrSolar.matrix[1],pKurucz->hrSolar.deriv2[1],pKurucz->hrSolar.nl,pTabFeno->LambdaRef,calibratedMatrix.matrix[1],n_wavel,pAnalysisOptions->interpol);
-
-            // Calculate preshift
-
-            if (!rc &&
-                !(rc=KuruczCalculatePreshift(calibratedMatrix.matrix[0],calibratedMatrix.matrix[1],reference,pTabFeno->NDET,pKuruczOptions->preshiftMin,pKuruczOptions->preshiftMax,0.2,(double)pKuruczOptions->lambdaLeft,(double)pKuruczOptions->lambdaRight,&pTabFeno->preshift))) {
-              if ((pKuruczFeno->indexSpectrum!=ITEM_NONE) && (TabCross[Feno->indexSpectrum].FitShift!=ITEM_NONE))
-                TabCross[Feno->indexSpectrum].InitShift=pTabFeno->preshift;
-              if ((pKuruczFeno->indexReference!=ITEM_NONE) && (TabCross[Feno->indexReference].FitShift!=ITEM_NONE)) {
-                pTabFeno->preshift=-pTabFeno->preshift;
-                TabCross[Feno->indexReference].InitShift=pTabFeno->preshift;
-              }
-            }
-
-            MATRIX_Free(&calibratedMatrix,__func__);
-          }
+//           if (pKuruczOptions->preshiftFlag && !(rc=MATRIX_Allocate(&calibratedMatrix,n_wavel,2,0,0,0,__func__))) {
+//             // Get solar spectrum
+// 
+//             VECTOR_Copy(calibratedMatrix.matrix[0],pTabFeno->LambdaRef,n_wavel);
+//             
+//             // For tests  --- MATRIX_Load("D:/My_GroundBased_Activities/GB_Stations/Bruxelles/miniDOAS_Uccle/BX_SPE_20131108_285.REF",&calibratedMatrix,pTabFeno->NDET,2,0.,0.,0,0,__func__);   // FOR TESTS
+// 
+//             if (pKuruczOptions->fwhmFit)
+//               rc=KuruczConvolveSolarSpectrum(&calibratedMatrix,pTabFeno->LambdaRef,n_wavel,indexFenoColumn);
+//             else
+//               SPLINE_Vector(pKurucz->hrSolar.matrix[0],pKurucz->hrSolar.matrix[1],pKurucz->hrSolar.deriv2[1],pKurucz->hrSolar.nl,pTabFeno->LambdaRef,calibratedMatrix.matrix[1],n_wavel,pAnalysisOptions->interpol);
+//             
+//             // Calculate preshift
+// 
+//             if (!rc &&
+//                 !(rc=KuruczCalculatePreshift(calibratedMatrix.matrix[0],calibratedMatrix.matrix[1],reference,pTabFeno->NDET,pKuruczOptions->preshiftMin,pKuruczOptions->preshiftMax,0.2,(double)pKuruczOptions->lambdaLeft,(double)pKuruczOptions->lambdaRight,&pTabFeno->preshift))) {
+//               if ((pKuruczFeno->indexSpectrum!=ITEM_NONE) && (TabCross[Feno->indexSpectrum].FitShift!=ITEM_NONE))
+//                 TabCross[Feno->indexSpectrum].InitShift=pTabFeno->preshift;
+//               if ((pKuruczFeno->indexReference!=ITEM_NONE) && (TabCross[Feno->indexReference].FitShift!=ITEM_NONE)) {
+//                 pTabFeno->preshift=-pTabFeno->preshift;
+//                 TabCross[Feno->indexReference].InitShift=pTabFeno->preshift;
+//               }
+//             }
+// 
+//             MATRIX_Free(&calibratedMatrix,__func__);
+//           }
 
           // Apply Kurucz for building new calibration for reference
           if ((rc=pTabFeno->rcKurucz=KURUCZ_Spectrum(pTabFeno->LambdaRef,pTabFeno->LambdaK,reference,pKurucz->solar,instrFunction,

@@ -281,6 +281,7 @@ struct _feno {
   int             newrefFlag,
                   useRadAsRef1,                                                 // flag ascertaining that refone is used for RadAsRef, 1 if so
                   useRadAsRef2;                                                 // flag ascertaining that reftwo is used for RadAsRef, 1 if so
+  double          autocalib0;
   double          preshift;
   double          lambda0;                                                      // wavelength at the spectral window center (output and used for MMF)
   double          lambda0_pukite;                                               // selected wavelength for the normalization of cross sections when Pukite terms are calculated (by default, wavelength at the spectral window center)

@@ -304,7 +304,8 @@ void CQdoasConfigWriter::writePropertiesCalibration(FILE *fp, const mediate_proj
      fprintf(fp," size=\"%.2f\" />\n",d->windowSize);
 
 
-     fprintf(fp, "      <preshift calculate=\"%s\" min=\"%.1f\" max=\"%.1f\" />\n",(d->preshiftFlag ? sTrue : sFalse),d->preshiftMin, d->preshiftMax);
+     // fprintf(fp, "      <preshift calculate=\"%s\" min=\"%.1f\" max=\"%.1f\" />\n",(d->preshiftFlag ? sTrue : sFalse),d->preshiftMin, d->preshiftMax)
+     fprintf(fp,"       <autocalib autocalib=\"%s\" fwhm0=\"%.2f\" />\n",(d->autocalibFlag ? sTrue : sFalse),d->autocalibFwhm0);
 
   writeCrossSectionList(fp, &(d->crossSectionList));
   writeSfps(fp, &(d->sfp[0]));

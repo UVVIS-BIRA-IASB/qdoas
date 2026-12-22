@@ -179,10 +179,12 @@ extern "C" {
     int requireFits;
     int requireResidual;
     int requireShiftSfp;
-    int preshiftFlag;
     double windowSize;
-    double preshiftMin;
-    double preshiftMax;
+    int autocalibFlag;
+    double autocalibFwhm0;    
+    // int preshiftFlag;
+    // double preshiftMin;
+    // double preshiftMax;
     /* table data ... */
     cross_section_list_t crossSectionList;
     struct anlyswin_linear linear;
