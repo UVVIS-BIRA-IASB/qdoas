@@ -12,18 +12,27 @@ algorithm.  Copyright (C) 2007  S[&]T and BIRA
 #include <QLineEdit>
 #include <QComboBox>
 #include <QCheckBox>
+#include <QTextEdit>
+
+#include <QwtPlot>
+#include <QwtPlotCurve>
+#include <QwtPlotGrid>
+
+#include "CWPlotArea.h"
 
 #include "mediate_calib.h"
+#include "matrix.h"
 
 class CWCalibTabGeneral : public QFrame
 {
 Q_OBJECT
  public:
-  CWCalibTabGeneral(const mediate_calib_t *properties, QWidget *parent = 0);
+  CWCalibTabGeneral(const mediate_calib_t *properties, CWPlotArea *plotArea,QWidget *parent = 0);
   virtual ~CWCalibTabGeneral();
 
   void reset(const mediate_calib_t *properties);
   void apply(mediate_calib_t *properties) const;
+  void output(double *poly,double fwhm,MATRIX_OBJECT *pCalibratedSpectrum);
 
   public slots:
     void slotBrowseOutput(void);
@@ -31,8 +40,15 @@ Q_OBJECT
     void slotBrowseSolarReference(void);
 
  private:
-  QLineEdit * m_fwhmEdit;
-  QLineEdit *m_outputFileEdit, *m_spectrumFileEdit, *m_refFileEdit;
+  QLineEdit    *m_fwhmEdit;
+  QLineEdit    *m_outputFileEdit, *m_spectrumFileEdit, *m_refFileEdit;
+  QTextEdit    *m_outputText;
+  QwtPlot      *m_plot;
+  QwtPlotGrid  *m_grid;
+  QwtPlotCurve *m_curve;
+  
+  CWPlotArea   *m_plotArea;
+  
 };
 
 #endif

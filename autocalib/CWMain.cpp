@@ -144,8 +144,17 @@ CWMain::CWMain(QWidget *parent) :
 
   // tab - config pages and eventually the plot.
   m_tab = new QTabWidget(this);
+  
+  // In case we want to use m_plotArea
+  
+  // CPlotProperties prop;
+  // CWPlotPropertiesConfig::loadFromPreferences(prop);
+  // 
+  // m_plotArea = new CWPlotArea;
+  // m_plotArea->setProperties(prop);
+  // m_plotArea->show();  
 
-  m_generalTab = new CWCalibTabGeneral(&m_guiProperties);
+  m_generalTab = new CWCalibTabGeneral(&m_guiProperties,m_plotArea);
   m_tab->addTab(m_generalTab, "General");
 
   mainLayout->addWidget(m_tab, 1);
@@ -463,8 +472,12 @@ void CWMain::slotErrorMessages(int highestLevel, const QString &messages)
 void CWMain::slotRunCalib()
 {
      int rc;
+     double poly[4],fwhm;
+     MATRIX_OBJECT calibratedSpectrum;
 
   // uses a snapshot of the guiProperties ...
+     
+  memset(&calibratedSpectrum,0,sizeof(MATRIX_OBJECT));   
   fetchGuiProperties();
 
   // get an engine context
@@ -479,7 +492,12 @@ void CWMain::slotRunCalib()
   if ((rc=mediateRequestCalib(engineContext, &m_guiProperties,resp))==ERROR_ID_NO)
    {
        QApplication::setOverrideCursor(Qt::WaitCursor);
-    rc=mediateCalibCalculate(engineContext,resp);
+    if (!(rc=mediateCalibCalculate(engineContext,poly,&fwhm,&calibratedSpectrum,resp)) && calibratedSpectrum.nl)
+      m_generalTab->output(poly,fwhm,&calibratedSpectrum);
+    
+      // printf("poly  %.12e %.12e %.12e %.12e\n", poly[0], poly[1], poly[2], poly[3]);
+      // printf("fwhm  %.6f\n", fwhm);
+      // printf("range %.4f %.4f\n", wveMin,wveMax);    
     QApplication::restoreOverrideCursor();
    }
 
@@ -495,6 +513,7 @@ void CWMain::slotRunCalib()
   }
 
   delete resp;
+  MATRIX_Free(&calibratedSpectrum,"slotRunCalib");
 }
 
 void CWMain::slotPlotPage(std::shared_ptr<const CPlotPageData> page)

@@ -16,5 +16,5 @@ void initializeMediateCalib(mediate_calib_t *d)
 
   memset(d, 0, sizeof(mediate_calib_t));
 
-  d->fwhm=0.5;
+  d->fwhm0=0.5;
 }

@@ -49,7 +49,7 @@ QString CCalibConfigWriter::write(const QString &fileName)
 
   const mediate_calib_t *d = m_properties; // convenience
 
-  fprintf(fp, "  <general fwhm=\"%.2f\"", d->fwhm);
+  fprintf(fp, "  <general fwhm=\"%.2f\"", d->fwhm0);
 
   tmpStr = pathMgr->simplifyPath(QString(d->outputFile));
   fprintf(fp, " output=\"%s\"", tmpStr.toLocal8Bit().data());

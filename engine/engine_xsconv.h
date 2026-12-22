@@ -39,7 +39,7 @@ typedef struct _engineXsconvContext
   MATRIX_OBJECT xsNew;                                                          // New cross section
 
                                                                                 // AUTO CALIBRATION (output in path and solar in kurucz file)
-  double fwhm;                                                                  // initial slit resolution
+  double fwhm0;                                                                 // initial slit resolution
   char   specFile[DOAS_MAX_PATH_LEN+1];                                         // spectrum to calibrate
   
 

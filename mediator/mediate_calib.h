@@ -19,13 +19,13 @@ extern "C" {
 
   typedef struct mediate_calib
   {
-    double fwhm;
+    double fwhm0;
     char outputFile[FILENAME_BUFFER_LENGTH];
     char spectrumFile[FILENAME_BUFFER_LENGTH];
     char solarRefFile[FILENAME_BUFFER_LENGTH];
+    
   } mediate_calib_t;
-
-
+  
   void initializeMediateCalib(mediate_calib_t *d);
 
 #if defined(_cplusplus) || defined(__cplusplus)

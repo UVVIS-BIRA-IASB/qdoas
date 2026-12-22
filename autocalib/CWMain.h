@@ -16,7 +16,6 @@ algorithm.  Copyright (C) 2007  S[&]T and BIRA
 #include <QAction>
 
 #include "CWCalibTabGeneral.h"
-#include "CWPlotArea.h"
 
 class CCalibEngineController;
 class CHelpSystem;

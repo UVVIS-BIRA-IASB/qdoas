@@ -295,6 +295,7 @@ SHORT_DATE;
 // Configuration input errors
 
 #define ERROR_ID_ROWSELECTION                  2500                             // invalid row selection input
+#define ERROR_ID_CALIB_LAMPEL                  2501                             // autocalibration error (lampel)
 
 // =========
 // DEBUGGING

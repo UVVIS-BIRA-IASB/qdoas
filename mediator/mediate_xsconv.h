@@ -5,6 +5,7 @@ algorithm.  Copyright (C) 2007  S[&]T and BIRA
 */
 
 #include "doas.h"
+#include "matrix.h"
 #include "mediate_calib.h"
 #include "mediate_convolution.h"
 #include "mediate_ring.h"
@@ -26,7 +27,7 @@ RC   mediateRequestConvolution(void *engineContext,mediate_convolution_t *pMedia
 RC   mediateConvolutionCalculate(void *engineContext,void *responseHandle);
 
 RC   mediateRequestCalib(void *engineContext,mediate_calib_t *pMediateCalib,void *responseHandle);
-RC   mediateCalibCalculate(void *engineContext,void *responseHandle);
+RC   mediateCalibCalculate(void *engineContext,double *poly,double *pFwhm,MATRIX_OBJECT *pCalibratedSpectrum,void *responseHandle);
 
 RC   mediateRequestRing(void *engineContext,mediate_ring_t *pMediateRing,void *responseHandle);
 RC   mediateRingCalculate(void *engineContext,void *responseHandle);

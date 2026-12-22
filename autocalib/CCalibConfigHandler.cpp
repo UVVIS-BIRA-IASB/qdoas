@@ -50,7 +50,7 @@ void CCalibGeneralSubHandler::start(const map<xmlstring, string> &atts)
 {
   string str;
 
-  m_d->fwhm = stod(value(atts, "fwhm"));
+  m_d->fwhm0 = stod(value(atts, "fwhm"));
 
   str = value(atts, "output");
   if (!str.empty()) {

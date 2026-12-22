@@ -789,7 +789,7 @@ RC mediateRequestCalib(void *engineContext,mediate_calib_t *pMediateCalib,void *
 
   // General information       
   
-  pEngineContext->fwhm=pMediateCalib->fwhm;
+  pEngineContext->fwhm0=pMediateCalib->fwhm0;
   
   strcpy(pEngineContext->path,pMediateCalib->outputFile);                       // output file
   strcpy(pEngineContext->specFile,pMediateCalib->spectrumFile);                 // spectrum to calibrate
@@ -803,81 +803,62 @@ RC mediateRequestCalib(void *engineContext,mediate_calib_t *pMediateCalib,void *
   return rc;
  }
 
-// // -----------------------------------------------------------------------------
-// // FUNCTION      mediateCalibSaveAscii
-// // -----------------------------------------------------------------------------
-// // PURPOSE       Save the calib cross section in an ASCII file
-// //
-// // INPUT         pEngineContext : pointer to the current engine context
-// // -----------------------------------------------------------------------------
-// 
-// int mediateCalibSaveAscii(void *engineContext,double *raman,double *solar)
-//  {
-//   // Declarations
-// 
-//   ENGINE_XSCONV_CONTEXT *pEngineContext=(ENGINE_XSCONV_CONTEXT*)engineContext; 
-//   FILE *fp;  
-//   int   slitType;                                                 // type of the slit function
-//   int   i,islit;
-//   int   ncalib;
-//   
-//   ncalib=pEngineContext->xsNew.nl;
-//   
-//   if ((fp=fopen(pEngineContext->path,"w+t"))!=NULL)
-//    {
-//     if (!pEngineContext->noComment)
-//      {
-//       // Header
-// 
-//       fprintf(fp,";\n");
-//       fprintf(fp,"; CALIB CROSS SECTION\n");
-//       fprintf(fp,"; High resolution Kurucz file : %s\n",pEngineContext->kuruczFile);
-//      }
-// 
-//     if (pEngineContext->saveRaman)
-//      for (i=0;i<ncalib;i++)
-//       fprintf(fp,"%.14le %.14le %.14le %.14le\n",pEngineContext->xsNew.matrix[0][i],pEngineContext->xsNew.matrix[1][i],raman[i],solar[i]);
-//     else if (pEngineContext->n_groundpixel_output==1)
-//      for (i=0;i<ncalib;i++)
-//       fprintf(fp,"%.14le %.14le\n",pEngineContext->xsNew.matrix[0][i],pEngineContext->xsNew.matrix[1][i]);
-//     else if (pEngineContext->n_groundpixel_slit==1)
-//      
-//      for (i=0;i<ncalib;i++)
-//       {
-//        fprintf(fp,"%.14le ",pEngineContext->xsNew.matrix[0][i]);
-//        for (islit=1;islit<=pEngineContext->n_groundpixel_output;islit++)
-//         fprintf(fp,"%.14le ",pEngineContext->xsNew.matrix[1][i]);
-//        fprintf(fp,"\n");
-//       }
-//       
-//     else
-//       
-//      for (i=0;i<ncalib;i++)
-//       {
-//        fprintf(fp,"%.14le ",pEngineContext->xsNew.matrix[0][i]);
-//        for (islit=1;islit<=pEngineContext->n_groundpixel_output;islit++)
-//         fprintf(fp,"%.14le ",pEngineContext->xsNew.matrix[islit][i]);
-//        fprintf(fp,"\n");
-//       }
-//    }  
-//           
-//   if (fp!=NULL)
-//    fclose(fp);        
-//   
-//   return 0;
-//  }
+// -----------------------------------------------------------------------------
+// FUNCTION      mediateCalibSaveAscii
+// -----------------------------------------------------------------------------
+// PURPOSE       Save the new calibrated spectrum in an ASCII file
+//
+// INPUT         pEngineContext : pointer to the current engine context
+// -----------------------------------------------------------------------------
+
+int mediateCalibSaveAscii(void *engineContext,MATRIX_OBJECT *pCalibratedSpectrum,double fwhm,double *poly)
+ {
+  // Declarations
+
+  ENGINE_XSCONV_CONTEXT *pEngineContext=(ENGINE_XSCONV_CONTEXT*)engineContext; 
+  FILE *fp;  
+  
+  if ((fp=fopen(pEngineContext->path,"w+t"))!=NULL)
+   {
+    // Header
+
+    fprintf(fp,";\n");
+    fprintf(fp,"; CALIBRATED SPECTRUM\n");
+    fprintf(fp,";\n");
+    fprintf(fp,"; INPUT  High resolution solar spectrum : %s\n",pEngineContext->kuruczFile);
+    fprintf(fp,"; INPUT  Spectrum to calibrate : %s\n",pEngineContext->kuruczFile);
+    fprintf(fp,"; INPUT  Initial fwhm : %g\n",pEngineContext->fwhm0);
+    fprintf(fp,";\n");
+    fprintf(fp,"; OUTPUT Polynomial components : %.12e %.12e %.12e %.12e\n", poly[0], poly[1], poly[2], poly[3]);
+    fprintf(fp,"; OUTPUT fwhm : %.6f\n", fwhm);
+    fprintf(fp,"; OUTPUT wavelength range %.4f %.4f\n", pCalibratedSpectrum->matrix[0][0], pCalibratedSpectrum->matrix[0][pCalibratedSpectrum->nl- 1]);
+    fprintf(fp,";-----------------------------------------------------------------------------------------------\n");
+    fprintf(fp,"; Copyright : Algorighm proposed by Johannes Lampel (PhD Thesis, University of Heidelberg, 2014)\n");
+    fprintf(fp,";\n");
+     
+    for (int i=0;i<pCalibratedSpectrum->nl;i++)
+     fprintf(fp,"%.14lf %.14le\n",pCalibratedSpectrum->matrix[0][i],pCalibratedSpectrum->matrix[1][i]);
+     
+    fclose(fp);
+   }  
+          
+  return 0;
+ }
 
 // -------------------------------------------------------------
 // mediateCalibCalculate : Main function to calibrate a spectrum
+// calls calib_lampel_spectrum - given an input solar spectrum (between 220 and 800 nm) this function derives the pixel-to-wavelength mapping and an estimate of the spectral resolution 
+// by correlating the measured solar lines to the Kurucz reference solar atlas
+// Algorithm proposed by Johannes Lampel (PhD thesis, 2014)
 // -------------------------------------------------------------
 
-RC mediateCalibCalculate(void *engineContext,void *responseHandle)
+RC mediateCalibCalculate(void *engineContext,double *poly,double *pFwhm,MATRIX_OBJECT *pCalibratedSpectrum,void *responseHandle)
  {
   // Declarations
 
   MATRIX_OBJECT solar,spectrum,calibrated;
   ENGINE_XSCONV_CONTEXT *pEngineContext=(ENGINE_XSCONV_CONTEXT*)engineContext;
-  double fwhm0,fwhm,poly[4];
+  double fwhm0,fwhm; // ,poly[4];
   calib_lampel_options opt;
   calib_lampel_default_options(&opt);  
   RC rc;                                                                   // return code
@@ -888,7 +869,7 @@ RC mediateCalibCalculate(void *engineContext,void *responseHandle)
   memset(&spectrum,0,sizeof(MATRIX_OBJECT));
   memset(&calibrated,0,sizeof(MATRIX_OBJECT));
   
-  fwhm=fwhm0=pEngineContext->fwhm;
+  fwhm=fwhm0=pEngineContext->fwhm0;
   
   rc=ERROR_ID_NO;
   
@@ -899,17 +880,16 @@ RC mediateCalibCalculate(void *engineContext,void *responseHandle)
     VECTOR_Init(calibrated.matrix[0],(double)0.,calibrated.nl);
     VECTOR_Copy(calibrated.matrix[1],spectrum.matrix[spectrum.nc-1],spectrum.nl);
     
-    printf("fwhm0 : %g\n",fwhm0);
-
     rc=calib_lampel_spectrum(calibrated.matrix[1],calibrated.nl,fwhm0,solar.matrix[0],solar.matrix[1],solar.nl, &opt, calibrated.matrix[0],&fwhm, poly);
     
     if (rc!=0)
-     printf("calibration failed: %s\n", calib_lampel_strerror(rc));
+      rc=ERROR_SetLast("mediateCalibCalculate",ERROR_TYPE_FATAL,ERROR_ID_CALIB_LAMPEL,"Autocalib",calib_lampel_strerror(rc));
     else
      {
-      printf("poly  %.12e %.12e %.12e %.12e\n", poly[0], poly[1], poly[2], poly[3]);
-      printf("fwhm  %.6f\n", fwhm);
-      printf("range %.4f %.4f\n", calibrated.matrix[0][0], calibrated.matrix[0][calibrated.nl- 1]);
+      mediateCalibSaveAscii(engineContext,&calibrated,fwhm,poly);
+      rc=MATRIX_Copy(pCalibratedSpectrum,&calibrated,"mediateCalibCalculate");
+      
+      *pFwhm=fwhm;
      }
       
    } 

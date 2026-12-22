@@ -586,11 +586,12 @@ int calib_lampel_calibrate(const double *sun, int n, double sigmadef,
 {
   calib_lampel_options opt;
   if (opt_in) opt = *opt_in; else calib_lampel_default_options(&opt);
+  opt.kurucz_center_index=(int)nk/2;
   for (int k = 0; k < 4; k++) polycal[k] = 0.0;
   *psigma = sigmadef;
   if (!sun || !kwl || !ki || n < 20 || nk <= opt.kurucz_center_index + 1 || !(sigmadef > 0))
     return CALIB_ERR_INPUT;
-
+  
   const double weps = opt.weight_eps, wexp = opt.weight_exp;
   const int max2nd = opt.max_2nd_choices;
   int rc = CALIB_OK;
